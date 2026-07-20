@@ -1,25 +1,23 @@
 # LLM Zoomcamp DLT Workshop
 
-This repository contains the completed Logfire & DLT integration homework for the DataTalksClub LLM Zoomcamp. 
+This repository contains the completed Logfire & DLT integration homework for the DataTalksClub LLM Zoomcamp.
 
 ## Key Changes from the Starter Project
 
-The original starter notebook encountered several errors when executing the `dlt` pipeline (specifically a `422 Unprocessable Entity` and `Binder Error`). This repository includes several fixes to make the pipeline run flawlessly end-to-end:
+The primary difference between this repository and the original starter project is the **LLM Provider**. 
 
-### 1. Model Selection Update
-- **File Changed:** `agent.py`
-- **Issue:** The original project used `gemini-2.0-flash`, which consistently hit Google's free-tier `429 Too Many Requests` rate limits. 
-- **Fix:** Switched the `pydantic-ai` model definition to use `google:gemini-3.5-flash`, which has a higher rate limit quota and allows the data generation to execute without timing out.
+### Switched from OpenAI to Gemini
+The original workshop project was built using OpenAI's models and required an `OPENAI_API_KEY`. To make this project more accessible and take advantage of generous free tiers, this repository has been fully migrated to use **Google Gemini**.
 
-### 2. Logfire REST API Configuration Fix
-- **File Changed:** `hw_dlt.ipynb` (Cell 2)
-- **Issue:** The `dlt` pipeline originally passed an empty REST API configuration to the Logfire `/v1/query` endpoint, which returned a `422 Unprocessable Entity` error. Logfire requires the project ID and the actual SQL string.
-- **Fix:** Replaced the default `RESTAPIConfig` wrapper with a custom Python `@dlt.source` generator. It correctly issues a `requests.get()` to the Logfire query endpoint with `project_id` and `sql` arguments to retrieve the traces.
+*   **Model Used:** `google:gemini-3.5-flash` (via `pydantic-ai`).
+*   **Environment Variables:** Instead of an OpenAI key, this project requires a `GOOGLE_API_KEY` in your `.env` file to function.
 
-### 3. OpenTelemetry JSON Unflattening
-- **File Changed:** `hw_dlt.ipynb` (Cell 2)
-- **Issue:** The final DuckDB SQL query in the homework explicitly runs `json_extract(attributes, '$.gen_ai.usage.input_tokens')`. By default, `dlt` automatically flattens nested JSON objects, converting the `attributes` column into separate columns like `attributes__gen_ai_usage_input_tokens`. This caused DuckDB to throw a `Binder Error: Referenced column "attributes" not found in FROM clause`.
-- **Fix:** Added a custom `unflatten` parsing logic to the `dlt` source generator. It detects OpenTelemetry dot-separated keys (e.g., `gen_ai.usage.input_tokens`) and un-flattens them back into deeply nested dictionaries. It then serializes the entire dictionary using `json.dumps()` so that `dlt` treats it as a standard string column, making the DuckDB `json_extract()` query work perfectly without changing the provided SQL.
+Using `gemini-3.5-flash` allowed us to easily generate the necessary trace data without hitting the strict rate limits associated with the free tiers of other models or providers.
+
+### DLT & Logfire Pipeline Fixes
+In addition to the model switch, the `dlt` pipeline code inside `hw_dlt.ipynb` was updated with a custom REST API extractor to correctly fetch traces from the Logfire `/v1/query` endpoint. This bypasses the 422 errors and nested-JSON flattening issues that occur when using the default Logfire DLT source, ensuring the final DuckDB SQL queries execute successfully.
 
 ## Execution 
-To run the project, execute all cells sequentially in `hw_dlt.ipynb`.
+To run the project:
+1. Ensure your `.env` has your `GOOGLE_API_KEY` and Logfire tokens.
+2. Execute all cells sequentially in `hw_dlt.ipynb`.
